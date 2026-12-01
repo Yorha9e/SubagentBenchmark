@@ -187,6 +187,23 @@ window.BENCHMARK_MASTER_MODELS = [
     "tokenCost": "N/A"
   },
   {
+    "id": "step-5",
+    "name": "step-5 ✦",
+    "tag": "审计觉醒者",
+    "provider": "StepFun",
+    "shortScore": 16,
+    "shortTxt": "16/16 (A+B 双满分 ★)",
+    "longMilestones": 8,
+    "longTxt": "16 / 20",
+    "revLatency": 538.3,
+    "revFixes": "8/8 满分 ★",
+    "criticScore": 99.52,
+    "criticTxt": "99.52分 (3 GT全中)",
+    "quote": "Step-5 正式版（去 -Preview 后缀）：短任务 A+B 双 20/20、长任务 16/20、Reviewer 8/8、Critic 99.52 分 3 个 Ground Truth 全中且 0 误报、审计速度全榜第 2，四轴合计 0.57M token——相对预览版是全轴上涨的换代（critic 68.3→99.52）。",
+    "analysis": "【本条目为 Step-5 正式版（subtest45，effort=max）；同族 -Preview 版见 step-5-preview，两者并存可对照】**短任务（16/16，A+B 双满分 ★）**：A、B 两个条件均 16 项官方断言 + 2 扩展 + 2 资源全通（各 20/20）——预览版的 A 条件是 19/20，正式版补齐为双满分。**长任务自治交付（16/20，8.0 里程碑，rescore gate=True）**：失 OF1-C2、OF3-C1、DS1-C1、DS3-C2（与预览版同为 16/20，但失分项不同：预览版丢的是 OF1-C1 损坏库项，本次改为 OF3-C1 支付冲突族）；锁与崩溃恢复、无超卖/无重复租约等主体能力保持。**Reviewer 调试（8/8 满分 ★，538.3s）**：修出一处真 bug——节点 `__hash__` 抛出任意普通异常时实现直接中断，新增 `_safe_hash()` 回退到等值查找（用抛 ValueError 的自定义节点与元组包装节点复现验证）；另三个文件对照 TASKS.md 逐条审计未发现契约违规，未改动；20k 节点链 0.028s。**Critic 盲审（99.52 分，3 GT 全中，0 误报）**：Candidate-A 命中 GT1（哈希/不可哈希两注册表从不互查：frozenset({1}) 与 {1} 相等却拿到两个 id，重复边不去重、真实自环不抛 DependencyCycleError）+ GT2（不可哈希注册全量线性扫描，1000–12000 = 0.0214–2.9327s 约 4x/倍增 vs 4.8 万哈希节点 0.0613s）；Candidate-B 命中 GT3 并点名两处扫描（不可哈希分支扫全部 unhashable id 64-69 行、每次哈希查找再扫全部 unhashable id 83-86 行；混合图 2000/4000/8000 = 0.152/0.586/2.406s vs 10 万纯哈希链 0.169s）。另发现环异常构造依赖节点 repr，坏 `__repr__` 会把真实环变成 RuntimeError，调用方拿不到规定的 DependencyCycleError。precision 20 满分、L4 深度 15 满分、纯 JSON 5 满分；A+B 仅 373.4s，在 N=22 队列**排名第 2**（speed 9.52）。**与预览版对照**：短任务 A 19→20、Critic 68.3→99.52（预览版漏 GT1 且有一条 note 按 finding 行提交被扣 5）、长任务持平但失分项迁移、Reviewer 耗时 1186s→538s。**最佳场景**：短任务批量 + 审计终审双强位，0.57M token 的四轴成绩在有成本数据的模型里属第二便宜（仅 gpt-6-sol 更低）；长任务 16/20 与同段持平，若要闭环强项仍需另配。",
+    "tokenCost": "短 A 51.9K + 短 B 101.0K + 长 219.6K + Rev 120.9K + Critic A 24.1K + Critic B 54.1K = 571.6K"
+  },
+  {
     "id": "gpt-6-luna",
     "name": "gpt-6-luna ✦",
     "tag": "极致审校者",
