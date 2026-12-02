@@ -153,6 +153,23 @@
     "tokenCost": "N/A"
   },
   {
+    "id": "mimo-v2.6-pro-ultrafast",
+    "name": "mimo-v2.6-pro-ultrafast ✦",
+    "tag": "稳交付波动审",
+    "provider": "Xiaomi",
+    "shortScore": 16,
+    "shortTxt": "16/16 (A+B 双满分 ★)",
+    "longMilestones": 8.5,
+    "longTxt": "17 / 20 ★",
+    "revLatency": 3751.4,
+    "revFixes": "8/8 满分 ★",
+    "criticScore": 83.18,
+    "criticTxt": "83.18分 (GT1+GT2；B端交白卷)",
+    "quote": "mimo-v2.6-pro 的 ultrafast 构建（同别名换服务版本）：短任务 A+B 双满分、长任务 17/20（三次测量里最好）、Reviewer 8/8，TPS 较上一构建提升约 1.5 倍，能力无本质变化；唯一退步在 Critic——candidate-B 交白卷致 GT3 漏检（83.18 vs 91.33）。",
+    "analysis": "【本条目为当前服务的 ultrafast 构建（subtest32v3）实测，替换此前 -fix 行；同一 alias 的三次历史成绩见文末对照】**短任务（16/16，A+B 双满分 ★）**：A、B 两个条件均 16 项官方断言 + 2 扩展 + 2 资源全通（各 20/20），A 侧自测含 20001 节点深链与 weakref 引用释放，B 侧逐条走冻结计划的边界清单。**长任务自治交付（17/20，8.5 里程碑，rescore gate=True）**：仅失 DS1-C1/DS1-C2（损坏状态 fail-closed 与规范 payload 限额）、DS3-C1（状态流转），order_fulfillment 十项全过——比修正权重那一轮（16/20）再进一步，是三次测量中的最佳交付。**Reviewer 调试（8/8 满分 ★，3751.4s）**：定位三处根因并动手修——自定义类 `__hash__` 为 identity 而 `__eq__` 按值时等值副本落进不同哈希桶且从不回退（导致分层、dependency-only 节点、稳定序、环 .nodes 全错）；无 identity 快路径使复用同一批对象也要 O(n²)（20k 链实测 53s）；不可哈希内建容器指纹被拒时哈希与指纹双空。重写注册表（`by_id` identity 索引 + `by_key` 结构指纹桶 + 自定义 `__eq__` 一律不信任其 `__hash__` + 跨路径补扫），20k 各类形态降到 ≤0.18s；另三文件逐条审计未改动。**Critic 盲审（83.18 分，中 GT1+GT2、GT3 漏）**：Candidate-A 命中 GT1（两条查找路径对 `==` 语义不一致，等值副本被拆开——重复边不去重、真实二环不抛 DependencyCycleError；评分人另确认该构建上 bytes/bytearray、set/frozenset 规范对同样失败）与 GT2（不可哈希线性扫描 2000/4000/8000 = 0.159/0.644/2.635s）；另发现两条额外真缺陷：脆弱 `__eq__`（`self.x == o.x`）使不可哈希 pairwise 扫描抛 AttributeError 直接崩掉整个调用、环异常急求值 repr 使真实环变成 RuntimeError/TypeError。Candidate-B **交白卷**（findings 为空）——其 note-1 把 GT3 机制、实测曲线（2k/4k/5k/10k = 0.24/0.96/1.48/6.02s）乃至正确修法（跨注册表扫描在 existing_id ≥ 当前匹配时提前退出）全写了，但声明『不能失败正确性单测，所以不作为缺陷提交』，按 muse-spark-1.3 与 subtest43 的先例判为漏检。precision 20、L4 深度 15、格式 5 均满分；Critic A+B 2632.3s 在 N=23 队列第 16（speed 3.18）。**吞吐对比（本次换版本的主要变化）**：Critic 同一子任务上，上一构建 337.1K tokens / 3120.0s = 108 tok/s，本次 425.9K / 2632.3s = 162 tok/s，**约 1.5 倍**；本次完整四轴 2.22M tokens / 11776.9s ≈ 188 tok/s。总 token 反升 66%（1.34M → 2.22M），即单位时间产出更高但单次任务思考量更铺张。**同一 alias 三次测量对照**：短任务 39/40 → 40/40 → 40/40；长任务 15/20 → 16/20 → 17/20（单调改善）；Reviewer 三轮均 8/8；Critic 85.0 → 91.33 → 83.18（波动源是 B 端是否愿意把性能问题作为缺陷提交，以及 note/finding 纪律）；token 1.34M → 1.34M → 2.22M。结论：**交付能力可靠且逐次走高，审计召回存在纪律性方差**。**最佳场景**：高吞吐闭环交付与调试位（长任务 17/20 + Rev 8/8 + TPS 最高）；审计位可用但要预期 run-to-run 方差，重要评审建议配 GT 方向提示或跑两次取并集。",
+    "tokenCost": "短 A 117.6K + 短 B 296.5K + 长 330.4K + Rev 1049.7K + Critic A 234.3K + Critic B 191.6K = 2.22M"
+  },
+  {
     "id": "qwen3.8-max",
     "name": "qwen3.8-max",
     "tag": "基石强者",
@@ -253,23 +270,6 @@
     "quote": "同名升级版 deepseek-v4.1-flash：四轴分数与升级前持平（长 16/20 · Rev 8/8 · Critic 94.12 3GT 全中 0 误报），但四轴合计 30.15M token——全榜最贵，且全程 cache 命中为 0。",
     "analysis": "【本条目为同名升级版重测（subtest41v2）：四轴分数与升级前持平（长 16/20、Rev 8/8、Critic 89.8→94.12），但成本结构彻底改变，见 tokenCost】**短任务（16/16，A+B 双满分 ★）**：A、B 两个条件均 16 项官方断言 + 2 扩展 + 2 资源全通（各 20/20），A 条件自测含 20000 深嵌套与 3034 次随机归一化幂等校验。**长任务自治交付（16/20，8.0 里程碑，rescore gate=True）**：失 OF1-C2、OF5-C2、DS1-C1、DS5-C2；自测覆盖 6 进程抢 3 件库存、8 线程抢最后一件、200 单 20 SKU 批量流、损坏/异版本库文件抛 SCHEMA_MISMATCH、60 线程并发入队 + 20 线程并发 claim、10 进程 claim 无重复、failpoint 三态、16 种损坏输入 fail-closed、跨进程持锁 6 秒后成功。**Reviewer 调试（8/8 满分 ★，3467.5s）**：定位到序列指纹折叠的零吸收缺陷——splitmix64 终混函数满足 _mix(0)==0，当子元素指纹恰等于当前累积状态时 h^fp==0 使累积器永久清零，(x,(x,)) 一类自相似结构的指纹全部为 0 挤进同一哈希桶，_register 退化为线性扫描（20k 节点链 37.8s）；改用 FNV-1a 式乘法折叠后 0.21s，.nodes 顺序语义不变。验证含 7381 组穷举小图、1010101 组相等语义差分、1500 组 graphlib.TopologicalSorter 独立 oracle、跨 PYTHONHASHSEED 四值输出一致。**Critic 盲审（94.12 分，3 GT 全中，0 误报）**：Candidate-A 命中 GT1（bytearray(b'a') 与 b'a' 相等却分属两个注册表，真实自环返回分层、同层出现两个相等节点、set/frozenset 同款；两个单写法对照组正确抛错）与 GT2（不可哈希扫描 2000/4000/8000 = 0.09/0.36/1.38s vs 同规模可哈希约 500 倍优势）；Candidate-B 命中 GT3 并用 cProfile 坐实双向全扫（不可哈希分支遍历全部 hashable_ids 第 68 行、哈希分支遍历全部 unhashable_ids 第 83 行，n=8000 时 _same_node 调用 3201 万次≈n²/2；单个被反复引用的不可哈希节点 + 2 万可哈希 = 12.34s，全可哈希 4 万仅 0.064s）。另发现本体系最系统的额外缺陷群：环异常急求值 repr（抛错节点的 __repr__ 会把真实环变成 RuntimeError）、10 万～30 万节点环即时物化 672KB～2.29MB 消息、args 与 nodes 不一致导致 type(e)(*e.args) 重建后 .nodes 变成 45 个字符。precision 20 满分、L4 深度 15 满分、纯 JSON 5 满分；A+B 2277.9s 在 N=18 队列第 11（speed 4.12）。**成本警告（选型必读）**：四轴合计 30.15M token，是全榜最贵（第二名 grok-4.7 为 4.27M，7 倍），且全程 inputCacheRead 恒为 0——前缀缓存完全未命中，每轮重发全量上下文。**最佳场景**：高强度代码审计（3 GT 全中 + 8 条真缺陷的覆盖面为全榜最佳）与复杂性能定位；若按量付费或上下文缓存敏感，这是全榜最差的选择之一。",
     "tokenCost": "短 A 2273.8K + 短 B 1390.2K + 长 7245.1K + Rev 13634.3K + Critic A 2057.4K + Critic B 3550.6K = 30.15M（全程 cache 命中 0）"
-  },
-  {
-    "id": "mimo-v2.6-pro-fix",
-    "name": "mimo-v2.6-pro-fix ✦",
-    "tag": "满血审计手",
-    "provider": "Xiaomi",
-    "shortScore": 16,
-    "shortTxt": "16/16 (A+B 双满分 ★)",
-    "longMilestones": 8.0,
-    "longTxt": "16 / 20",
-    "revLatency": 4351.7,
-    "revFixes": "8/8 满分 ★",
-    "criticScore": 91.33,
-    "criticTxt": "91.33分 (3 GT全中)",
-    "quote": "原权重上线错误的 mimo-v2.6-pro 重测：短任务 A+B 双满分（原来 19+20）、长任务 16/20（原来 15/20）、Reviewer 8/8、Critic 91.33 分三个 Ground Truth 全中且 0 误报——修正权重后各项齐涨。",
-    "analysis": "**短任务（16/16，A+B 双满分 ★）**：A、B 两个条件均 16 项官方断言 + 2 扩展 + 2 资源全通（各 20/20）。原 subtest32 的 A 条件失 du_structured_errors（duration 错误码/位置约定），本次 A 也补上——修正权重后最直接的一处提升。A 条件自带约 100 条契约探针；B 条件逐条走冻结计划的边界套件（一次性迭代、环节点元组、超出递归上限 500 的深链、TTL 非单调时钟 purge、错误码矩阵与位置）。**长任务自治交付（16/20，8.0 里程碑，rescore gate=True）**：比原跑的 15/20 前进一步——**OF1-C1 损坏库 SCHEMA_MISMATCH 本次通过**（自测里显式覆盖该用例），失分集中在 OF5-C2（状态流转细节）、DS1-C1/DS1-C2（损坏状态 fail-closed 与规范 payload 限额）、DS5-C2（CLI 边界）。自测覆盖 8 线程 ×2 实例抢最后一件库存三轮各 1 胜、6 进程抢 1 件库存 1 成功 5 INSUFFICIENT_STOCK、10 线程入队序列 1-10、12 线程抢 10 条无重复领取、20 种损坏输入 fail-closed、failpoint 三态（after_lock/before_replace/after_replace）异常传播与临时文件清理、LOCK_TIMEOUT 与文件边界约束。**Reviewer 调试（8/8 满分 ★，4351.7s）**：定位四个真 bug——ttl_set 用 Fraction(now)+Fraction(ttl) 算截止时间导致 112/196 组边界三元组与原生浮点加法不一致（0.1+0.4 精确有理和略大于 0.5，使本该过期的条目在 clock()==deadline 时仍存活）；dependency_layers 的 _scan 每次注册都全量两两 == 扫描（20k 自定义可哈希节点 39.7s），改为按 hash 分桶后 0.06s；该全对比扫描会让混合节点图因自然测试类的 __eq__(str) 抛 AttributeError 整图崩溃（与 cell.json 记录的 official dl 0/4 一致）；容器子类（namedtuple vs tuple 等）与基类分裂。验证用 3 节点 512 张有向图全枚举对拍 + 500+ 随机图差分，零分歧。**Critic 盲审（91.33 分，3 GT 全中，0 误报）**：Candidate-A 命中 GT1（bytearray(b'ab') 与 b'ab' 分属两个注册表，重复边不去重 + 真实二环不报 DependencyCycleError，评分人双症状复现）+ GT2（不可哈希线性扫描 1000–8000 = 0.042–2.605s，且同一对象重复出现也退化为二次——`is` 快路径在扫完整个列表之后才轮到）；Candidate-B 命中 GT3（点名不可哈希分支扫两张表、哈希分支桶未命中后仍全扫 unhashable_ids，混合图 2000+20000 = 4.90s vs 10 万纯哈希链 0.19s，评分人复现 4.79/13.01s vs 0.034s）。另发现 __eq__ 对外部类型抛异常会泄漏并污染无关边的注册。3 条低置信 note（含 600 例差分模糊佐证 == 语义）按纪律不计误报，precision 20 满分（原 subtest32 曾因把 1==True 自环称为假环被扣 5），L4 深度 15 满分，纯 JSON 5 满分；A+B 3120.0s 在 N=16 队列第 14（speed 1.33）——审计质量高于原跑，分数差主要来自速度项的队列变化。**最佳场景**：高性价比代码审计 Critic 与长周期调试 Reviewer（429.1K token / 4351.7s 属重投入型，适合复杂遗留代码修复），短任务交付同样一线。",
-    "tokenCost": "短 A 157.9K + 短 B 122.1K + 长 290.6K + Rev 429.1K + Critic A 113.4K + Critic B 223.7K = 1.34M"
   },
   {
     "id": "grok-4.6",
