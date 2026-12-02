@@ -527,6 +527,23 @@ window.BENCHMARK_MASTER_MODELS = [
     "tokenCost": "N/A"
   },
   {
+    "id": "qwen4-max-official",
+    "name": "qwen4-max (official) ✦",
+    "tag": "官方高分低价",
+    "provider": "Alibaba",
+    "shortScore": 16,
+    "shortTxt": "16/16 (A+B 双满分 ★)",
+    "longMilestones": 7,
+    "longTxt": "14 / 20",
+    "revLatency": 1195.4,
+    "revFixes": "8/8 满分 ★",
+    "criticScore": 97.92,
+    "criticTxt": "97.92分 (3 GT全中)",
+    "quote": "同一 Qwen4-Max 的官方 Qwen 路由（subtest46）：短任务 A+B 双满分、长任务 14/20、Reviewer 8/8、Critic 97.92 分 3 GT 全中 0 误报，四轴仅 0.73M token 且 cache 命中正常——三项均为三次跨路由测量里最佳。",
+    "analysis": "【本条目为**官方 Qwen 路由**的 qwen4-max（subtest46）；同一模型在 Qoder 路由的两次测量见 `qwen4-max`（subtest43/subtest43v2）。三条路线使用同一 slot 模型族、同一 effort=max、同一题库与提示词，因此可直接横向对照】**短任务（16/16，A+B 双满分 ★）**：A、B 两个条件均 16 项官方断言 + 2 扩展 + 2 资源全通（各 20/20），A 侧自测含 6000 节点深链与完整错误码矩阵，B 侧逐条走冻结计划的边界清单。**长任务自治交付（14/20，7.0 里程碑，rescore gate=True）**：失 OF1-C1（损坏库 SCHEMA_MISMATCH）、OF3-C1（支付冲突/金额优先级）、DS1-C1/C2（损坏态 fail-closed 与规范 payload）、DS3-C1/C2（状态流转/token 鉴权）——与 Qoder 第二次同属错误码 + 损坏态族，但比首次少一项。自测覆盖 8 进程抢最后一件库存、12 进程 create+cancel 后库存审计、12 进程 spool enqueue 序列连续、12 进程 claim 无重复领取、31 种损坏输入 fail-closed、failpoint 三态。**Reviewer 调试（8/8 满分 ★，1195.4s）**：定位并修复一个真实性能缺陷——自定义 `__eq__` + 值哈希 + 默认 `__repr__` + list 属性的节点落入 scan 回退，20k 链 O(n²) 89.3s；修复为在无稳定 secondary key 但具备值一致哈希时改用 hash 桶索引（仍逐次 `==` 校验），降到 0.16s，同时保留 identity-hash 与不可哈希类型的正确语义。**Critic 盲审（97.92 分，3 GT 全中，0 误报）**：Candidate-A 命中 GT1（双注册表从不互查，bytes/bytearray 与 set/frozenset 相等对被拆开，重复边去重与环节点报告均被污染；对照 memoryview/bytes 与两个 list 正常）；Candidate-B 命中 GT2（不可哈希线性扫描 1000–8000 = 0.081–6.884s，约 4x/倍增 vs 20 万哈希链 0.450s）与 GT3（双向跨注册表无条件扫描 83-87/68-72 行，3000+3000 混合流 2.584s vs 纯哈希 0.015s，约 170 倍）。A 另把不可哈希二次耗时写为低置信 note（不计 recall、不计 FP）；B 另附两条 comparator/hash-invariant 低置信 note。precision 20 满分、L4 深度 15 满分、纯 JSON 5 满分；A+B 725.1s 在 N=25 队列第 6（speed 7.92）。**三方对照（同一 Qwen4-Max，不同路由）**：Qoder 首次——短 40/40、长 15/20、Rev 8/8、Critic 85.79（B 端交白卷漏 GT3）、20.22M token、cache 全 0；Qoder 第二次——短 39/40、长 12/20、Rev 8/8、Critic 95.22（B 端提交 GT3）、8.86M token、cache 全 0；**官方 Qwen——短 40/40、长 14/20、Rev 8/8、Critic 97.92、0.73M token、cache 正常**。官方路由在三项上均为三次最佳，且是唯一具备正常前缀缓存的路线，说明此前 Qoder 的高成本与长任务波动显著受路由/服务状态影响，而非模型固有。**最佳场景**：当前 Qwen 系的首选——四轴均衡、0.73M 低成本、cache 正常，可同时承担短任务批量、闭环交付、调试与审计；长任务 14/20 仍非顶级，极复杂闭环需搭配 checklist 或更强模型。",
+    "tokenCost": "短 A 65.0K + 短 B 69.3K + 长 232.9K + Rev 221.2K + Critic A 76.8K + Critic B 66.2K = 731.4K"
+  },
+  {
     "id": "LongCat-2.5",
     "name": "LongCat-2.5 ✦",
     "tag": "审计补全者",
