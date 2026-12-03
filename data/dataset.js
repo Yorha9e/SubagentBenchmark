@@ -442,6 +442,23 @@ window.BENCHMARK_MASTER_MODELS = [
     "tokenCost": "N/A"
   },
   {
+    "id": "minimax-m4",
+    "name": "minimax-m4 ✦",
+    "tag": "轻量全能手",
+    "provider": "MiniMax",
+    "shortScore": 16,
+    "shortTxt": "16/16 (A19+B20)",
+    "longMilestones": 7.5,
+    "longTxt": "15 / 20",
+    "revLatency": 1497.4,
+    "revFixes": "8/8 满分 ★",
+    "criticScore": 97.2,
+    "criticTxt": "97.2分 (3 GT全中)",
+    "quote": "MiniMax-M4：短任务 A19+B20、长任务 15/20、Reviewer 8/8、Critic 97.2 分 3 GT 全中 0 误报，四轴仅 0.51M token——以全榜第三低的消耗完成一线水准的审计与调试。",
+    "analysis": "**短任务（16/16，A 19/20 + B 20/20）**：B 条件满分（16 断言 + 2 扩展 + 2 资源全通），A 条件失 du_structured_errors（duration 错误码/位置约定）。A 侧自测发现并修复了 normalize_duration 的大整数格式化位数限制（5000 位天数），并给 DependencyCycleError 消息加了安全 repr；B 侧逐条走冻结计划边界清单。**长任务自治交付（15/20，7.5 里程碑，rescore gate=True）**：失 OF1-C1/C2（损坏库与输入/依赖校验）、DS1-C1/C2（损坏态 fail-closed 与规范 payload）、DS3-C2（状态流转/token 鉴权）；比同族 M3.1-flash-preview（16/20）低 1 项，主要差在持久化与错误码族。**Reviewer 调试（8/8 满分 ★，1497.4s）**：定位并修复一处真实且严重的注册表缺陷——secondary key 取自 repr/属性快照，**不是等值不变式**，导致相等自定义对象落到不同桶后被拆成多个图节点，直接破坏 dl_one_shot/dl_dependency_nodes/dl_stable_order_cycle/dl_deep_iterative；重写为 identity → 可信 hash 桶 → 内建结构指纹 → 全量等值回退，并显式拒绝 identity-hash + 自定义 __eq__ 的危险组合。另修混合节点 O(n²)（20k 54.4s→0.09s）与指纹引用无限保留（248.5MB→39.5MB）。6330 组随机类模糊测试 0 失败，20k 各形态 0.06–0.20s。**Critic 盲审（97.2 分，3 GT 全中，0 误报）**：Candidate-A 命中 GT1（哈希/不可哈希双注册表从不互查，Wrap('b')=='b' 却拆成两节点、自环与二环漏报；1500 混合池对拍 557 失配 vs 4000 纯哈希 0 失配）与 GT2（不可哈希线性扫描 + 手工桶重扫，dict 节点 2500/5000/10000 = 0.317/1.257/5.195s，约 4x/倍增）；Candidate-B 命中 GT3 并点名两处循环（64-72、83-87），混合 500 不可哈希 + 5 万可哈希 = 77.7s vs 30 万纯哈希链 0.667s。另发现常量哈希桶二次退化（2000/4000/8000 = 0.526/1.926/7.747s）、__hash__ 抛 ValueError 逃逸、repr 急切格式化吞掉环异常。precision 20 满分、L4 深度 15 满分、纯 JSON 5 满分；A+B 790.2s 在 N=26 队列第 8（speed 7.20）。**最佳场景**：高性价比审计与调试位——0.51M token 换来 97.2 盲审分和 8/8 修复能力，适合大规模并行代码审查与遗留系统维护；长任务 15/20 属中段，不作为复杂闭环首选。",
+    "tokenCost": "短 A 58.2K + 短 B 48.7K + 长 139.8K + Rev 155.1K + Critic A 37.6K + Critic B 66.4K = 505.9K"
+  },
+  {
     "id": "qwen4-max",
     "name": "qwen4-max ✦",
     "tag": "克制审计派",
